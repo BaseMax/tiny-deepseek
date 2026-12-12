@@ -1,0 +1,33 @@
+{
+	auto_https off
+	admin off
+}
+
+:8080 {
+	basic_auth {
+		{$WEB_USER} {$WEB_HASH}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+	}
+
+	handle /v1/* {
+		reverse_proxy engine:{$PORT} {
+			flush_interval -1
+		}
+	}
+
+	handle /health {
+		reverse_proxy engine:{$PORT}
+	}
+
+	handle {
+		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+		encode zstd gzip
+		root * /srv/ui
+		file_server
+	}
+}

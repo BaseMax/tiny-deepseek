@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tiny DeepSeek</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#prompt">Skip to the question box</a>
+
+  <header class="masthead">
+    <div class="column masthead-row">
+      <div>
+        <p class="kicker">Self-hosted, CPU only</p>
+        <h1>Tiny DeepSeek</h1>
+      </div>
+      <p class="chip" id="chip" data-state="checking" role="status">
+        <span class="chip-dot" aria-hidden="true"></span>
+        <span id="chip-label">Checking the engine</span>
+      </p>
+    </div>
+  </header>
+
+  <main class="column">
+    <section class="welcome" id="welcome" aria-labelledby="welcome-title">
+      <h2 id="welcome-title">A very large model on a very ordinary computer.</h2>
+      <p class="lede">Ask something, then give it room. Answers arrive one token at a time, roughly one per second on a 16-core machine.</p>
+      <ul class="starters">
+        <li><button type="button" class="starter">Explain what a mixture of experts is, in three sentences.</button></li>
+        <li><button type="button" class="starter">Write a four-line poem about waiting patiently.</button></li>
+        <li><button type="button" class="starter">Show a short Python function that reverses a linked list.</button></li>
+      </ul>
+    </section>
+
+    <ol class="thread" id="thread" aria-label="Conversation" aria-live="polite" aria-relevant="additions text"></ol>
+    <noscript><p class="problem">This page needs JavaScript to talk to the model.</p></noscript>
+  </main>
+
+  <div class="dock">
+    <form class="column composer" id="composer">
+      <div class="sheet">
+        <label class="visually-hidden" for="prompt">Your question</label>
+        <textarea id="prompt" rows="1" placeholder="What would you like to ask?" enterkeyhint="send"></textarea>
+        <div class="toolbar">
+          <button type="button" class="quiet" id="fresh">New chat</button>
+          <button type="button" class="quiet" id="options-toggle" aria-expanded="false" aria-controls="options">Options</button>
+          <span class="spacer"></span>
+          <button type="button" class="halt" id="halt" hidden>Stop</button>
+          <button type="submit" class="primary" id="send">Send</button>
+        </div>
+        <div class="options" id="options" hidden>
+          <label for="limit">Longest answer, in tokens</label>
+          <input type="number" id="limit" min="16" max="8192" step="16" value="512" inputmode="numeric">
+          <label for="persona">Standing instructions (optional)</label>
+          <textarea id="persona" rows="2" placeholder="For example: answer briefly and plainly."></textarea>
+        </div>
+      </div>
+      <p class="hint">Enter sends, Shift+Enter starts a new line.</p>
+    </form>
+  </div>
+</body>
+</html>

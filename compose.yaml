@@ -1,0 +1,77 @@
+name: tiny-deepseek
+
+x-runtime: &runtime
+  build:
+    context: ./image
+  image: tiny-deepseek-runtime:local
+  working_dir: /workspace
+  volumes:
+    - type: bind
+      source: ${MODCHIP_HOME:-./data}/repo
+      target: /repo
+      bind:
+        create_host_path: true
+    - type: bind
+      source: ${MODCHIP_HOME:-./data}/workspace
+      target: /workspace/workspace
+      bind:
+        create_host_path: true
+
+services:
+  setup:
+    <<: *runtime
+    profiles: ["setup"]
+    restart: "no"
+    command:
+      - bash
+      - -lc
+      - |
+        set -euo pipefail
+        git config --global --add safe.directory /repo
+        if [ ! -d /repo/.git ]; then
+          git clone https://github.com/synchopate/llama-modchip /repo
+        fi
+        cd /repo
+        ./install.sh \
+          --workspace /workspace/workspace \
+          --prebuilt \
+          --preset "${PRESET:-dsv4-maxq}" \
+          --yes \
+          --port "${PORT:-8789}"
+
+  engine:
+    <<: *runtime
+    restart: unless-stopped
+    environment:
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: "${PORT:-8789}"
+      MODCHIP_LOAD_MODE: mmap
+      USE_REPACK: "1"
+      MODCHIP_CTX_SIZE: "${CTX_SIZE:-32768}"
+      MODCHIP_UBATCH_SIZE: "${UBATCH_SIZE:-512}"
+    command: ["bash", "-lc", "cd /repo && exec ./start_server.sh"]
+    mem_limit: ${MEMORY_LIMIT:-58g}
+    memswap_limit: ${MEMORY_LIMIT:-58g}
+    ports:
+      - "127.0.0.1:${PORT:-8789}:${PORT:-8789}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:${PORT:-8789}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15m
+
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - engine
+    environment:
+      PORT: "${PORT:-8789}"
+      WEB_USER: "${WEB_USER:-chat}"
+      WEB_HASH: "${WEB_HASH:-}"
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./ui:/srv/ui:ro
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:8080"
